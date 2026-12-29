@@ -11,7 +11,10 @@ import {
 const AuthContext = createContext(null);
 
 const TOKEN_STORAGE_KEY = 'errandbay_auth_token';
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL ||
+  'https://api.errandbay.co.ke'
+  //  'http://localhost:5000'
+  ).replace(/\/$/, '');
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY) || '');
