@@ -17,5 +17,17 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // The React 19 compiler-oriented rule flags standard fetch + loading
+      // state patterns used across the existing pages.
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
+  {
+    // Context modules intentionally export both a provider and its hook.
+    files: ['src/context/*.jsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])

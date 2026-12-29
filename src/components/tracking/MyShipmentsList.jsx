@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import CopyTrackingBox from '../CopyTrackingBox.jsx';
+import ShipmentTimeline from '../ShipmentTimeline.jsx';
 
 export default function MyShipmentsList({ orders, parcels, loading }) {
   if (loading) {
@@ -39,6 +40,16 @@ export default function MyShipmentsList({ orders, parcels, loading }) {
                   Total: <strong>KES {Number(order.totalKes || 0).toLocaleString()}</strong>
                 </p>
                 {order.trackingCode && <CopyTrackingBox code={order.trackingCode} />}
+                {Array.isArray(order.timeline) && order.timeline.length > 0 && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-medium text-slate-600 hover:text-slate-900">
+                      View timeline ({order.timeline.length})
+                    </summary>
+                    <div className="mt-3 pt-3 border-t border-slate-200">
+                      <ShipmentTimeline events={order.timeline} />
+                    </div>
+                  </details>
+                )}
               </div>
             ))}
           </div>
@@ -78,6 +89,16 @@ export default function MyShipmentsList({ orders, parcels, loading }) {
                   <strong>KES {Number(parcel.feeKes || 0).toLocaleString()}</strong>
                 </p>
                 {parcel.trackingCode && <CopyTrackingBox code={parcel.trackingCode} />}
+                {Array.isArray(parcel.timeline) && parcel.timeline.length > 0 && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-medium text-slate-600 hover:text-slate-900">
+                      View timeline ({parcel.timeline.length})
+                    </summary>
+                    <div className="mt-3 pt-3 border-t border-slate-200">
+                      <ShipmentTimeline events={parcel.timeline} />
+                    </div>
+                  </details>
+                )}
               </div>
             ))}
           </div>

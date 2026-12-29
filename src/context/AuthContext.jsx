@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 const AuthContext = createContext(null);
 
@@ -9,6 +17,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY) || '');
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)));
+  const requestIdRef = useRef(0);
 
   const persistToken = useCallback((nextToken) => {
     if (nextToken) {
@@ -20,14 +29,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    requestIdRef.current += 1;
     persistToken('');
     setUser(null);
     setLoading(false);
   }, [persistToken]);
 
   const refreshMe = useCallback(
-    async (activeToken) => {
+    async (activeToken, { signal } = {}) => {
       const targetToken = activeToken ?? token;
+      const requestId = ++requestIdRef.current;
+
       if (!targetToken) {
         setUser(null);
         setLoading(false);
@@ -38,31 +50,50 @@ export function AuthProvider({ children }) {
       try {
         const res = await fetch(`${API_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${targetToken}` },
+          signal,
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.user) {
-          throw new Error(data.error || 'Session expired');
+
+        if (requestId !== requestIdRef.current) return null;
+
+        if (res.status === 401 || res.status === 403) {
+          persistToken('');
+          setUser(null);
+          return null;
         }
+
+        if (!res.ok || !data.user) {
+          throw new Error(data.error || 'Failed to restore session');
+        }
+
         setUser(data.user);
         return data.user;
-      } catch {
-        persistToken('');
+      } catch (err) {
+        if (err?.name === 'AbortError' || requestId !== requestIdRef.current) {
+          return null;
+        }
         setUser(null);
         return null;
       } finally {
-        setLoading(false);
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     [token, persistToken]
   );
 
   useEffect(() => {
-    if (token) {
-      refreshMe(token);
-    } else {
+    if (!token) {
+      requestIdRef.current += 1;
       setUser(null);
       setLoading(false);
+      return undefined;
     }
+
+    const controller = new AbortController();
+    refreshMe(token, { signal: controller.signal });
+    return () => controller.abort();
   }, [token, refreshMe]);
 
   const register = useCallback(
@@ -79,7 +110,9 @@ export function AuthProvider({ children }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Registration failed');
+        const error = new Error(data.error || 'Registration failed');
+        error.status = res.status;
+        throw error;
       }
       persistToken(data.token);
       setUser(data.user);
@@ -101,7 +134,9 @@ export function AuthProvider({ children }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Invalid credentials');
+        const error = new Error(data.error || 'Invalid credentials');
+        error.status = res.status;
+        throw error;
       }
       persistToken(data.token);
       setUser(data.user);
@@ -129,6 +164,7 @@ export function AuthProvider({ children }) {
       isClient,
       login,
       register,
+      registerClient: register,
       logout,
       refreshMe,
     };

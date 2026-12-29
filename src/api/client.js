@@ -1,17 +1,24 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 export async function apiRequest(path, options = {}) {
+  const { headers, ...rest } = options;
+  const isFormData =
+    typeof FormData !== 'undefined' && rest.body instanceof FormData;
+
   const res = await fetch(`${API_URL}${path}`, {
-    ...options,
+    ...rest,
     headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(headers || {}),
     },
   });
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const error = new Error(data.error || `Request failed (${res.status})`);
+    error.status = res.status;
+    error.data = data;
+    throw error;
   }
   return data;
 }

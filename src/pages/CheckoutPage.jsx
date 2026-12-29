@@ -18,8 +18,6 @@ export default function CheckoutPage() {
   const [customerName, setCustomerName] = useState(user?.fullName || '');
   const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
   const [zoneCode, setZoneCode] = useState('');
-  const [weightKg, setWeightKg] = useState(1);
-  const [fragile, setFragile] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
 
@@ -29,18 +27,16 @@ export default function CheckoutPage() {
   }, [user, customerName, customerPhone]);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/parcels/zones`)
+    const controller = new AbortController();
+    fetch(`${API_URL}/api/parcels/zones`, { signal: controller.signal })
       .then((res) => res.json())
-      .then((data) => setZones(data.zones || []))
+      .then((data) => setZones(Array.isArray(data?.zones) ? data.zones : []))
       .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const selectedZone = zones.find((z) => z.code === zoneCode);
-  const estimatedDeliveryFee = selectedZone
-    ? selectedZone.baseKes +
-      Math.round(Math.max(0.5, Number(weightKg) || 1) * selectedZone.perKgKes) +
-      (fragile ? selectedZone.fragileFeeKes : 0)
-    : 0;
+  const estimatedDeliveryFee = selectedZone ? Number(selectedZone.baseKes || 0) : 0;
   const estimatedTotal = Number(subtotalKes) + estimatedDeliveryFee;
 
   async function handleSubmit(e) {
@@ -59,8 +55,6 @@ export default function CheckoutPage() {
           customerName,
           customerPhone,
           zoneCode: zoneCode || null,
-          weightKg: Number(weightKg) || 1,
-          fragile,
           items: items.map((item) => ({
             productId: item.id,
             quantity: item.quantity,
@@ -175,32 +169,6 @@ export default function CheckoutPage() {
                 ))}
               </select>
             </div>
-
-            {zoneCode && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Weight (kg)
-                  </label>
-                  <input
-                    type="number"
-                    min="0.5"
-                    step="0.5"
-                    value={weightKg}
-                    onChange={(e) => setWeightKg(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <label className="flex items-center gap-2 pt-6 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={fragile}
-                    onChange={(e) => setFragile(e.target.checked)}
-                  />
-                  Fragile handling
-                </label>
-              </div>
-            )}
 
             <button
               type="submit"

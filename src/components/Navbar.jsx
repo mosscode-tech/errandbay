@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { FiShoppingCart, FiMenu, FiX, FiLogIn, FiLogOut, FiShield } from 'react-icons/fi';
 import { useCart } from '../context/CartContext.jsx';
@@ -19,34 +19,58 @@ export default function Navbar({ onOpenCart }) {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const headerRef = useRef(null);
+  const toggleBtnRef = useRef(null);
   const firstName = user?.fullName?.split(' ')[0] || 'Account';
 
-  // Close mobile menu when navigating to a new route
+  // Close drawer on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Close mobile menu on Escape
+  // Outside click + Escape while drawer is open
   useEffect(() => {
     if (!mobileOpen) return;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape') setMobileOpen(false);
+
+    function handlePointerDown(e) {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setMobileOpen(false);
+      }
     }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        toggleBtnRef.current?.focus();
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileOpen]);
 
+  function handleLogout() {
+    setMobileOpen(false);
+    logout?.();
+  }
+
   const linkClass = ({ isActive }) =>
-    `whitespace-nowrap transition-colors ${
+    `whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 rounded-md px-1 py-0.5 ${
       isActive
         ? 'text-slate-950 font-semibold underline underline-offset-8 decoration-2 decoration-slate-900'
         : 'text-slate-600 hover:text-slate-950 font-medium'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        {/* Brand */}
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200"
+    >
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
         <Link
           to="/"
           className="font-bold text-lg sm:text-xl tracking-tight text-slate-900 shrink-0"
@@ -54,10 +78,9 @@ export default function Navbar({ onOpenCart }) {
           ErrandBay
         </Link>
 
-        {/* Desktop & Tablet navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-4 lg:gap-6 text-sm"
+          className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm"
         >
           {NAV_LINKS.map((item) => (
             <NavLink key={item.to} to={item.to} className={linkClass}>
@@ -66,18 +89,17 @@ export default function Navbar({ onOpenCart }) {
           ))}
         </nav>
 
-        {/* Right actions: Cart + Auth + Mobile menu button */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onOpenCart?.()}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-2 text-sm font-medium text-slate-800 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-800 transition-colors whitespace-nowrap"
             aria-label={`Open shopping cart with ${totalCount} items`}
           >
             <FiShoppingCart className="text-base shrink-0" />
             <span className="tabular-nums">{totalCount}</span>
             {subtotalKes > 0 && (
-              <span className="hidden sm:inline text-xs text-slate-600 tabular-nums">
+              <span className="hidden xl:inline text-xs text-slate-600 tabular-nums">
                 · KES {Number(subtotalKes).toLocaleString()}
               </span>
             )}
@@ -86,17 +108,18 @@ export default function Navbar({ onOpenCart }) {
           {isStaffOrAdmin && (
             <Link
               to="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800 whitespace-nowrap"
             >
-              <FiShield className="text-base" /> Console
+              <FiShield className="text-base shrink-0" />
+              <span>Console</span>
             </Link>
           )}
 
           {user ? (
             <button
               type="button"
-              onClick={logout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-800 whitespace-nowrap"
               title={`Signed in as ${user.fullName} (${user.role})`}
             >
               <FiLogOut className="text-base shrink-0" />
@@ -105,7 +128,7 @@ export default function Navbar({ onOpenCart }) {
           ) : (
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-3 py-2 text-sm font-medium text-white shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-2.5 sm:px-3 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0"
             >
               <FiLogIn className="text-base shrink-0" />
               <span>Login</span>
@@ -113,75 +136,90 @@ export default function Navbar({ onOpenCart }) {
           )}
 
           <button
+            ref={toggleBtnRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
+            className="lg:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 shrink-0"
           >
             {mobileOpen ? <FiX className="text-lg" /> : <FiMenu className="text-lg" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile collapsible menu */}
-      {mobileOpen && (
+      {/* Smooth height collapse without focus traps when closed */}
+      <div
+        id="mobile-nav-drawer"
+        aria-hidden={!mobileOpen}
+        className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
+          mobileOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        }`}
+      >
         <nav
-          id="mobile-nav-drawer"
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
+          className="overflow-hidden border-t border-slate-200 bg-white"
         >
-          {NAV_LINKS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `block rounded-lg px-3 py-2.5 text-sm ${
-                  isActive
-                    ? 'bg-slate-100 text-slate-950 font-semibold'
-                    : 'text-slate-700 hover:bg-slate-50 font-medium'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-
-          {isStaffOrAdmin && (
-            <NavLink
-              to="/admin"
-              className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Admin Console
-            </NavLink>
-          )}
-
-          <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-            {user ? (
-              <>
-                <span className="text-xs text-slate-600 px-2">
-                  {user.fullName} ({user.role})
-                </span>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800"
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <Link
-                to="/login"
-                className="w-full text-center rounded-lg bg-slate-900 text-white py-2 text-sm font-medium"
+          <div className="px-4 py-3 space-y-1">
+            {NAV_LINKS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                tabIndex={mobileOpen ? 0 : -1}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `block rounded-lg px-3 py-2.5 text-sm ${
+                    isActive
+                      ? 'bg-slate-100 text-slate-950 font-semibold'
+                      : 'text-slate-700 hover:bg-slate-50 font-medium'
+                  }`
+                }
               >
-                Login / Register
-              </Link>
+                {item.label}
+              </NavLink>
+            ))}
+
+            {isStaffOrAdmin && (
+              <NavLink
+                to="/admin"
+                tabIndex={mobileOpen ? 0 : -1}
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Admin Console
+              </NavLink>
             )}
+
+            <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              {user ? (
+                <>
+                  <span className="text-xs text-slate-600 px-2 truncate">
+                    {user.fullName} ({user.role})
+                  </span>
+                  <button
+                    type="button"
+                    tabIndex={mobileOpen ? 0 : -1}
+                    onClick={handleLogout}
+                    className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/login"
+                  tabIndex={mobileOpen ? 0 : -1}
+                  onClick={() => setMobileOpen(false)}
+                  className="w-full text-center rounded-lg bg-slate-900 text-white py-2 text-sm font-medium hover:bg-slate-800"
+                >
+                  Login / Register
+                </Link>
+              )}
+            </div>
           </div>
         </nav>
-      )}
+      </div>
     </header>
   );
 }

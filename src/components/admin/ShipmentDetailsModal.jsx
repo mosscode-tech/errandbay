@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FiX } from 'react-icons/fi';
 import CopyTrackingBox from '../CopyTrackingBox.jsx';
+import ShipmentTimeline from '../ShipmentTimeline.jsx';
 
 export default function ShipmentDetailsModal({
   details,
@@ -175,6 +176,10 @@ export default function ShipmentDetailsModal({
                 </div>
               </div>
             )}
+
+            <div className="border-t border-slate-200 pt-4">
+              <ShipmentTimeline events={details.timeline} />
+            </div>
           </>
         )}
       </div>

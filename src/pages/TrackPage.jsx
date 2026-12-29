@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FiRefreshCw, FiSearch } from 'react-icons/fi';
 import SEO from '../components/SEO.jsx';
 import CopyTrackingBox from '../components/CopyTrackingBox.jsx';
+import ShipmentTimeline from '../components/ShipmentTimeline.jsx';
 import MyShipmentsList from '../components/tracking/MyShipmentsList.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -21,26 +22,45 @@ export default function TrackPage() {
   const [parcels, setParcels] = useState([]);
   const [loadingMine, setLoadingMine] = useState(false);
 
+  const mountedRef = useRef(true);
+  const lookupSeqRef = useRef(0);
+  const mineSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      lookupSeqRef.current += 1;
+      mineSeqRef.current += 1;
+    };
+  }, []);
+
   const lookupShipment = useCallback(async (rawCode) => {
     const cleanCode = String(rawCode || '').trim().toUpperCase();
     if (!cleanCode) return;
 
+    const seq = ++lookupSeqRef.current;
     setSearching(true);
     try {
       const res = await fetch(`${API_URL}/api/track/${encodeURIComponent(cleanCode)}`);
       const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || seq !== lookupSeqRef.current) return;
       if (!res.ok) throw new Error(data.error || 'Tracking code not found');
       setShipment(data.shipment || data);
     } catch (err) {
+      if (!mountedRef.current || seq !== lookupSeqRef.current) return;
       setShipment(null);
       toast.error(err.message);
     } finally {
-      setSearching(false);
+      if (mountedRef.current && seq === lookupSeqRef.current) {
+        setSearching(false);
+      }
     }
   }, []);
 
   const loadMine = useCallback(async () => {
     if (!token) return;
+    const seq = ++mineSeqRef.current;
     setLoadingMine(true);
     try {
       const [ordersRes, parcelsRes] = await Promise.all([
@@ -54,13 +74,18 @@ export default function TrackPage() {
 
       const ordersData = await ordersRes.json().catch(() => ({}));
       const parcelsData = await parcelsRes.json().catch(() => ({}));
+      if (!mountedRef.current || seq !== mineSeqRef.current) return;
 
       if (ordersRes.ok) setOrders(ordersData.orders || []);
       if (parcelsRes.ok) setParcels(parcelsData.parcels || []);
     } catch {
-      toast.error('Could not load your shipments');
+      if (mountedRef.current && seq === mineSeqRef.current) {
+        toast.error('Could not load your shipments');
+      }
     } finally {
-      setLoadingMine(false);
+      if (mountedRef.current && seq === mineSeqRef.current) {
+        setLoadingMine(false);
+      }
     }
   }, [token]);
 
@@ -155,6 +180,11 @@ export default function TrackPage() {
                 </span>
               </div>
               <CopyTrackingBox code={shipment.trackingCode || shipment.tracking_code || code} />
+              {Array.isArray(shipment.timeline) && shipment.timeline.length > 0 && (
+                <div className="border-t border-slate-200 pt-4">
+                  <ShipmentTimeline events={shipment.timeline} />
+                </div>
+              )}
             </div>
           )}
 

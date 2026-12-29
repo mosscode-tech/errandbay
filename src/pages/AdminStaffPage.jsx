@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { FiBox, FiLock, FiRefreshCw, FiShield, FiTruck, FiUserPlus } from 'react-icons/fi';
+import {
+  FiBox,
+  FiClock,
+  FiFileText,
+  FiLock,
+  FiMapPin,
+  FiRefreshCw,
+  FiShield,
+  FiTruck,
+  FiUserPlus,
+} from 'react-icons/fi';
 import SEO from '../components/SEO.jsx';
 import StaffLoginCard from '../components/admin/StaffLoginCard.jsx';
 import ShipmentFilters from '../components/admin/ShipmentFilters.jsx';
@@ -8,14 +18,22 @@ import ShipmentsTable from '../components/admin/ShipmentsTable.jsx';
 import ShipmentDetailsModal from '../components/admin/ShipmentDetailsModal.jsx';
 import ProductsManagerSection from '../components/admin/ProductsManagerSection.jsx';
 import StaffManagerSection from '../components/admin/StaffManagerSection.jsx';
+import AdminParcelRatesTab from '../components/admin/AdminParcelRatesTab.jsx';
+import AdminBlogTab from '../components/admin/AdminBlogTab.jsx';
+import AdminAuditLogTab from '../components/admin/AdminAuditLogTab.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const ADMIN_ONLY_TABS = new Set(['products', 'parcelRates', 'staff', 'audit']);
 
 export default function AdminStaffPage() {
   const { token, user, loading: authLoading, isStaffOrAdmin, isAdmin, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState('shipments');
+  const [parcelRatesRefreshKey, setParcelRatesRefreshKey] = useState(0);
+  const [blogRefreshKey, setBlogRefreshKey] = useState(0);
+  const [auditRefreshKey, setAuditRefreshKey] = useState(0);
+
   const [shipments, setShipments] = useState([]);
   const [loadingShipments, setLoadingShipments] = useState(false);
   const [statusDrafts, setStatusDrafts] = useState({});
@@ -36,14 +54,33 @@ export default function AdminStaffPage() {
   const [savingPayment, setSavingPayment] = useState(false);
   const [selectedDetails, setSelectedDetails] = useState(null);
 
+  const mountedRef = useRef(true);
+  const shipmentsSeqRef = useRef(0);
+  const productsSeqRef = useRef(0);
+  const usersSeqRef = useRef(0);
+  const detailsSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      shipmentsSeqRef.current += 1;
+      productsSeqRef.current += 1;
+      usersSeqRef.current += 1;
+      detailsSeqRef.current += 1;
+    };
+  }, []);
+
   const loadShipments = useCallback(async () => {
     if (!token || !isStaffOrAdmin) return;
+    const seq = ++shipmentsSeqRef.current;
     setLoadingShipments(true);
     try {
       const res = await fetch(`${API_URL}/api/admin/shipments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || seq !== shipmentsSeqRef.current) return;
       if (!res.ok) throw new Error(data.error || 'Failed to load shipments');
 
       const list = data.shipments || [];
@@ -52,14 +89,19 @@ export default function AdminStaffPage() {
       for (const s of list) nextStatuses[s.trackingCode] = s.status;
       setStatusDrafts(nextStatuses);
     } catch (err) {
-      toast.error(err.message);
+      if (mountedRef.current && seq === shipmentsSeqRef.current) {
+        toast.error(err.message);
+      }
     } finally {
-      setLoadingShipments(false);
+      if (mountedRef.current && seq === shipmentsSeqRef.current) {
+        setLoadingShipments(false);
+      }
     }
   }, [token, isStaffOrAdmin]);
 
   const loadProductsAndCategories = useCallback(async () => {
     if (!token || !isAdmin) return;
+    const seq = ++productsSeqRef.current;
     setLoadingProducts(true);
     try {
       const [prodRes, catRes] = await Promise.all([
@@ -72,38 +114,60 @@ export default function AdminStaffPage() {
       ]);
       const prodData = await prodRes.json().catch(() => ({}));
       const catData = await catRes.json().catch(() => ({}));
+      if (!mountedRef.current || seq !== productsSeqRef.current) return;
       if (!prodRes.ok) throw new Error(prodData.error || 'Failed to load products');
       if (!catRes.ok) throw new Error(catData.error || 'Failed to load categories');
       setProducts(prodData.products || []);
       setCategories(catData.categories || []);
     } catch (err) {
-      toast.error(err.message);
+      if (mountedRef.current && seq === productsSeqRef.current) {
+        toast.error(err.message);
+      }
     } finally {
-      setLoadingProducts(false);
+      if (mountedRef.current && seq === productsSeqRef.current) {
+        setLoadingProducts(false);
+      }
     }
   }, [token, isAdmin]);
 
   const loadStaffUsers = useCallback(async () => {
     if (!token || !isAdmin) return;
+    const seq = ++usersSeqRef.current;
     setLoadingUsers(true);
     try {
       const res = await fetch(`${API_URL}/api/admin/users`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || seq !== usersSeqRef.current) return;
       if (!res.ok) throw new Error(data.error || 'Failed to load staff users');
       setStaffUsers(data.users || []);
     } catch (err) {
-      toast.error(err.message);
+      if (mountedRef.current && seq === usersSeqRef.current) {
+        toast.error(err.message);
+      }
     } finally {
-      setLoadingUsers(false);
+      if (mountedRef.current && seq === usersSeqRef.current) {
+        setLoadingUsers(false);
+      }
     }
   }, [token, isAdmin]);
 
   useEffect(() => {
-    if (token && isStaffOrAdmin) loadShipments();
-    else setShipments([]);
-  }, [token, isStaffOrAdmin, loadShipments]);
+    if (!token || !isStaffOrAdmin) {
+      setActiveTab('shipments');
+      setShipments([]);
+      return;
+    }
+    if (!isAdmin && ADMIN_ONLY_TABS.has(activeTab)) {
+      setActiveTab('shipments');
+    }
+  }, [token, isStaffOrAdmin, isAdmin, activeTab]);
+
+  useEffect(() => {
+    if (!token || !isStaffOrAdmin) return;
+    if (activeTab === 'shipments') loadShipments();
+  }, [token, isStaffOrAdmin, activeTab, loadShipments]);
 
   useEffect(() => {
     if (!token || !isAdmin) return;
@@ -132,12 +196,25 @@ export default function AdminStaffPage() {
   }, [shipments, query, typeFilter, statusFilter]);
 
   function handleRefresh() {
-    if (activeTab === 'products') return loadProductsAndCategories();
-    if (activeTab === 'staff') return loadStaffUsers();
+    if (activeTab === 'products' && isAdmin) return loadProductsAndCategories();
+    if (activeTab === 'staff' && isAdmin) return loadStaffUsers();
+    if (activeTab === 'parcelRates' && isAdmin) {
+      setParcelRatesRefreshKey((k) => k + 1);
+      return;
+    }
+    if (activeTab === 'blog') {
+      setBlogRefreshKey((k) => k + 1);
+      return;
+    }
+    if (activeTab === 'audit' && isAdmin) {
+      setAuditRefreshKey((k) => k + 1);
+      return;
+    }
     return loadShipments();
   }
 
   async function handleInspectDetails(code) {
+    const seq = ++detailsSeqRef.current;
     setDetailsModalOpen(true);
     setLoadingDetails(true);
     setSelectedDetails(null);
@@ -149,13 +226,17 @@ export default function AdminStaffPage() {
         }
       );
       const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || seq !== detailsSeqRef.current) return;
       if (!res.ok) throw new Error(data.error || 'Failed to load shipment details');
       setSelectedDetails(data.details);
     } catch (err) {
+      if (!mountedRef.current || seq !== detailsSeqRef.current) return;
       toast.error(err.message);
       setDetailsModalOpen(false);
     } finally {
-      setLoadingDetails(false);
+      if (mountedRef.current && seq === detailsSeqRef.current) {
+        setLoadingDetails(false);
+      }
     }
   }
 
@@ -268,6 +349,19 @@ export default function AdminStaffPage() {
             >
               <FiTruck /> Shipments ({filteredShipments.length})
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('blog')}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+                activeTab === 'blog'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <FiFileText /> Blog
+            </button>
+
             {isAdmin && (
               <>
                 <button
@@ -283,6 +377,17 @@ export default function AdminStaffPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setActiveTab('parcelRates')}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+                    activeTab === 'parcelRates'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <FiMapPin /> Parcel Rates &amp; Agents
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveTab('staff')}
                   className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
                     activeTab === 'staff'
@@ -291,6 +396,17 @@ export default function AdminStaffPage() {
                   }`}
                 >
                   <FiUserPlus /> Team &amp; Add Staff
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('audit')}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+                    activeTab === 'audit'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <FiClock /> Audit Log
                 </button>
               </>
             )}
@@ -317,7 +433,14 @@ export default function AdminStaffPage() {
                 onInspectDetails={handleInspectDetails}
               />
             </div>
-          ) : activeTab === 'products' ? (
+          ) : activeTab === 'blog' ? (
+            <AdminBlogTab
+              key={blogRefreshKey}
+              apiUrl={API_URL}
+              token={token}
+              isAdmin={isAdmin}
+            />
+          ) : activeTab === 'products' && isAdmin ? (
             <ProductsManagerSection
               apiUrl={API_URL}
               token={token}
@@ -326,7 +449,13 @@ export default function AdminStaffPage() {
               loading={loadingProducts}
               onChanged={loadProductsAndCategories}
             />
-          ) : (
+          ) : activeTab === 'parcelRates' && isAdmin ? (
+            <AdminParcelRatesTab
+              key={parcelRatesRefreshKey}
+              apiUrl={API_URL}
+              token={token}
+            />
+          ) : activeTab === 'staff' && isAdmin ? (
             <StaffManagerSection
               apiUrl={API_URL}
               token={token}
@@ -334,6 +463,16 @@ export default function AdminStaffPage() {
               loading={loadingUsers}
               onChanged={loadStaffUsers}
             />
+          ) : activeTab === 'audit' && isAdmin ? (
+            <AdminAuditLogTab
+              key={auditRefreshKey}
+              apiUrl={API_URL}
+              token={token}
+            />
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 text-sm text-slate-600">
+              Admin access is required for this section. Showing shipments instead.
+            </div>
           )}
         </div>
       )}
@@ -345,7 +484,9 @@ export default function AdminStaffPage() {
           savingPayment={savingPayment}
           onUpdatePayment={handleUpdatePayment}
           onClose={() => {
+            detailsSeqRef.current += 1;
             setDetailsModalOpen(false);
+            setLoadingDetails(false);
             setSelectedDetails(null);
           }}
         />

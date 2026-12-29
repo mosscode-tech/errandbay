@@ -1,11 +1,26 @@
 const CLOUDINARY_UPLOAD_SEGMENT = '/image/upload/';
 
+function isSafeImageUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/') || trimmed.startsWith('./')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function isCloudinaryUrl(url) {
   if (!url || typeof url !== 'string') return false;
   try {
     const parsed = new URL(url.trim());
     return (
-      parsed.hostname.endsWith('res.cloudinary.com') &&
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'res.cloudinary.com' ||
+        parsed.hostname.endsWith('.res.cloudinary.com')) &&
       parsed.pathname.includes(CLOUDINARY_UPLOAD_SEGMENT)
     );
   } catch {
@@ -49,7 +64,11 @@ export function buildProductImageProps(
   }
 
   if (!isCloudinaryUrl(imageUrl)) {
-    return { src: imageUrl, srcSet: undefined, sizes: undefined };
+    return {
+      src: isSafeImageUrl(imageUrl) ? imageUrl.trim() : '',
+      srcSet: undefined,
+      sizes: undefined,
+    };
   }
 
   const sortedWidths = [...widths].sort((a, b) => a - b);

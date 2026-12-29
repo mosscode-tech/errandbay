@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { trackEvent } from '../utils/analytics.js';
 
@@ -26,7 +26,7 @@ export function CartProvider({ children }) {
     }
   }, [items]);
 
-  function addItem(product, quantity = 1) {
+  const addItem = useCallback((product, quantity = 1) => {
     const qty = Math.max(1, Number(quantity) || 1);
     const maxStock = Number(product.stockQty ?? Infinity);
 
@@ -67,30 +67,33 @@ export function CartProvider({ children }) {
     });
 
     toast.success(`${product.name} added to cart`);
-  }
+  }, []);
 
-  function updateQuantity(productId, quantity) {
-    const nextQty = Number(quantity);
-    if (nextQty <= 0) {
-      removeItem(productId);
-      return;
-    }
-    setItems((prev) =>
-      prev.map((entry) =>
-        entry.id === productId
-          ? { ...entry, quantity: Math.min(entry.stockQty ?? nextQty, nextQty) }
-          : entry
-      )
-    );
-  }
-
-  function removeItem(productId) {
+  const removeItem = useCallback((productId) => {
     setItems((prev) => prev.filter((entry) => entry.id !== productId));
-  }
+  }, []);
 
-  function clearCart() {
+  const updateQuantity = useCallback(
+    (productId, quantity) => {
+      const nextQty = Number(quantity);
+      if (nextQty <= 0) {
+        removeItem(productId);
+        return;
+      }
+      setItems((prev) =>
+        prev.map((entry) =>
+          entry.id === productId
+            ? { ...entry, quantity: Math.min(entry.stockQty ?? nextQty, nextQty) }
+            : entry
+        )
+      );
+    },
+    [removeItem]
+  );
+
+  const clearCart = useCallback(() => {
     setItems([]);
-  }
+  }, []);
 
   const totalCount = useMemo(
     () => items.reduce((sum, entry) => sum + entry.quantity, 0),
@@ -112,7 +115,7 @@ export function CartProvider({ children }) {
       removeItem,
       clearCart,
     }),
-    [items, totalCount, subtotalKes]
+    [items, totalCount, subtotalKes, addItem, updateQuantity, removeItem, clearCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

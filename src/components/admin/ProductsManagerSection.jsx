@@ -43,6 +43,8 @@ export default function ProductsManagerSection({
     });
   }, [products, search, selectedCategory]);
 
+  const hasActiveFilter = search.trim() !== '' || selectedCategory !== 'all';
+
   async function handleDeleteProduct(product) {
     try {
       const res = await fetch(`${apiUrl}/api/admin/products/${product.id}`, {
@@ -143,15 +145,29 @@ export default function ProductsManagerSection({
               Loading products...
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center text-sm text-slate-500">
-              No products match your search or category filter.
+            <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
+              <p className="text-sm text-slate-500">
+                No products match your search or category filter.
+              </p>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setSelectedCategory('all');
+                  }}
+                  className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                >
+                  Reset filters
+                </button>
+              )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 gap-2.5 min-[316px]:grid-cols-2 min-[475px]:grid-cols-3 sm:gap-4 min-[800px]:grid-cols-4 xl:grid-cols-5">
               {filteredProducts.map((product) => {
                 const imgUrl = product.imageUrl ?? product.image_url ?? '';
                 const thumbUrl = imgUrl
-                  ? buildCloudinaryUrl(imgUrl, { width: 320, height: 240, crop: 'fill' })
+                  ? buildCloudinaryUrl(imgUrl, { width: 360, height: 270, crop: 'fill' })
                   : '';
                 const priceKes = Number(product.priceKes ?? product.price_kes ?? 0);
                 const stockQty = Number(product.stockQty ?? product.stock_qty ?? 0);
@@ -176,15 +192,15 @@ export default function ProductsManagerSection({
                         setOpenInEditMode(false);
                       }
                     }}
-                    className="group text-left bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-3.5 flex gap-3.5 items-center cursor-pointer transition"
+                    className="group text-left bg-white border border-slate-200 hover:border-slate-400 rounded-2xl overflow-hidden flex flex-col cursor-pointer transition"
                   >
-                    <div className="w-20 h-20 shrink-0 rounded-xl bg-slate-100 overflow-hidden">
+                    <div className="aspect-[4/3] w-full bg-slate-100 overflow-hidden">
                       {thumbUrl ? (
                         <img
                           src={thumbUrl}
                           alt={product.name}
                           loading="lazy"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
@@ -193,32 +209,34 @@ export default function ProductsManagerSection({
                       )}
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-slate-500 truncate">
-                          {product.category || 'Uncategorized'}
-                        </span>
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                            isActive
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-amber-50 text-amber-700'
-                          }`}
-                        >
-                          {isActive ? 'Active' : 'Inactive'}
-                        </span>
+                    <div className="p-3 flex-1 flex flex-col justify-between gap-2 min-w-0">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-500 truncate">
+                            {product.category || 'Uncategorized'}
+                          </span>
+                          <span
+                            className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              isActive
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+
+                        <h4 className="font-semibold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug group-hover:underline">
+                          {product.name}
+                        </h4>
                       </div>
 
-                      <h4 className="font-semibold text-sm text-slate-900 truncate group-hover:underline">
-                        {product.name}
-                      </h4>
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <span className="text-xs font-bold text-slate-900 tabular-nums">
+                      <div className="flex items-baseline justify-between gap-1.5 pt-1 border-t border-slate-100">
+                        <span className="text-xs font-bold text-slate-900 tabular-nums truncate">
                           KES {priceKes.toLocaleString()}
                         </span>
-                        <span className="text-[11px] text-slate-500 tabular-nums">
-                          {stockQty} in stock
+                        <span className="text-[10px] text-slate-500 tabular-nums shrink-0">
+                          {stockQty} left
                         </span>
                       </div>
                     </div>

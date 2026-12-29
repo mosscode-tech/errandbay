@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { FiSearch, FiShoppingBag, FiX } from 'react-icons/fi';
+import { FiArrowUp, FiSearch, FiShoppingBag, FiX } from 'react-icons/fi';
 import { apiRequest } from '../api/client.js';
 import SEO from '../components/SEO.jsx';
 import ProductCard from '../components/ProductCard.jsx';
+
+const GRID_CLASS =
+  'grid grid-cols-1 gap-2.5 min-[316px]:grid-cols-2 min-[475px]:grid-cols-3 sm:gap-4 min-[800px]:grid-cols-4 xl:grid-cols-5';
 
 export default function ShopPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +35,16 @@ export default function ShopPage() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    function handleScroll() {
+      setShowBackToTop(window.scrollY > 300);
+    }
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const categories = useMemo(() => {
@@ -71,8 +85,12 @@ export default function ShopPage() {
 
   const hasFilters = Boolean(search.trim()) || selectedCategory !== 'all';
 
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <main className="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-5 overflow-x-clip">
       <SEO
         title="Shop | ErrandBay"
         description="Browse ErrandBay essentials and gear with fast local delivery."
@@ -90,10 +108,10 @@ export default function ShopPage() {
 
       <section
         aria-label="Search and filter products"
-        className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3"
+        className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 space-y-3"
       >
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <FiSearch
               aria-hidden="true"
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -168,7 +186,21 @@ export default function ShopPage() {
       </section>
 
       {loading ? (
-        <p className="text-slate-500">Loading products...</p>
+        <div className={GRID_CLASS}>
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
+            >
+              <div className="aspect-[4/3] bg-slate-200" />
+              <div className="p-3.5 space-y-2">
+                <div className="h-3 w-16 bg-slate-200 rounded" />
+                <div className="h-4 w-4/5 bg-slate-200 rounded" />
+                <div className="h-8 w-full bg-slate-100 rounded mt-3" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : products.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-600">
           No active products found yet.
@@ -188,12 +220,25 @@ export default function ShopPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className={GRID_CLASS}>
           {filteredProducts.map((item) => (
             <ProductCard key={item.id} product={item} />
           ))}
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={scrollToTop}
+        aria-label="Scroll back to top"
+        className={`fixed bottom-5 right-5 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-slate-900 text-white shadow-lg hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 transition-all duration-200 ${
+          showBackToTop
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-3 pointer-events-none'
+        }`}
+      >
+        <FiArrowUp className="text-lg" />
+      </button>
     </main>
   );
 }

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FiUploadCloud } from 'react-icons/fi';
+import {
+  ALLOWED_IMAGE_ACCEPT,
+  uploadAdminImage,
+} from '../../utils/imageUpload.js';
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -37,12 +41,14 @@ export default function ProductFormCard({
   onSaved,
 }) {
   const [form, setForm] = useState(EMPTY_PRODUCT);
-  const [originalImageUrl, setOriginalImageUrl] = useState('');
   const [newCategoryName, setNewCategoryName] = useState('');
   const [addingCategory, setAddingCategory] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Only reset the form when the selected product changes (not on every
+  // categories identity change, which used to wipe unsaved edits).
+  const editingProductId = editingProduct?.id ?? null;
   useEffect(() => {
     if (editingProduct) {
       const resolvedCatId = resolveCategoryId(editingProduct, categories);
@@ -64,29 +70,36 @@ export default function ProductFormCard({
         description: editingProduct.description || '',
         isActive: activeFlag,
       });
-      setOriginalImageUrl(existingImg);
     } else {
       setForm({ ...EMPTY_PRODUCT, categoryId: categories[0]?.id || '' });
-      setOriginalImageUrl('');
     }
-  }, [editingProduct, categories]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingProductId]);
+
+  // Fill in a valid category once categories finish loading without touching
+  // the rest of the form.
+  useEffect(() => {
+    if (categories.length === 0) return;
+    setForm((prev) => {
+      const hasCurrent = prev.categoryId && categories.some((c) => c.id === prev.categoryId);
+      if (hasCurrent) return prev;
+      const nextCategoryId = editingProduct
+        ? resolveCategoryId(editingProduct, categories)
+        : categories[0]?.id || '';
+      return nextCategoryId ? { ...prev, categoryId: nextCategoryId } : prev;
+    });
+  }, [categories, editingProduct]);
 
   async function handleFileUpload(e) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || uploadingImage) {
+      e.target.value = '';
+      return;
+    }
 
     setUploadingImage(true);
     try {
-      const body = new FormData();
-      body.append('file', file);
-
-      const res = await fetch(`${apiUrl}/api/admin/uploads/image`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Image upload failed');
+      const data = await uploadAdminImage({ apiUrl, token, file });
 
       setForm((p) => ({
         ...p,
@@ -155,10 +168,6 @@ export default function ProductFormCard({
         description: form.description.trim() || '',
         isActive: form.isActive,
       };
-
-      if (isEditing && originalImageUrl && originalImageUrl !== form.imageUrl) {
-        payload.oldImageUrl = originalImageUrl;
-      }
 
       const res = await fetch(url, {
         method,
@@ -286,7 +295,7 @@ export default function ProductFormCard({
           </span>
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept={ALLOWED_IMAGE_ACCEPT}
             disabled={uploadingImage}
             onChange={handleFileUpload}
             className="hidden"
