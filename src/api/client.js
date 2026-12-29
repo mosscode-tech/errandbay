@@ -1,4 +1,7 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL ||
+  'https://api.errandbay.co.ke'
+  //  'http://localhost:5000'
+  ).replace(/\/$/, '');
 
 export async function apiRequest(path, options = {}) {
   const { headers, ...rest } = options;
