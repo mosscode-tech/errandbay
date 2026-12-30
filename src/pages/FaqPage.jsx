@@ -17,6 +17,10 @@ const faqs = [
     q: 'How can I contact support?',
     a: 'For support or inquiries, reach us on 0140333434.',
   },
+  {
+    q: 'Do you have a physical store?',
+    a: 'No, we do not have a physical store. We source products directly from trusted wholesalers and deliver them to you.',
+  },
 ];
 
 export default function FaqPage() {

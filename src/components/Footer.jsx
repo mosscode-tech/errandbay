@@ -26,9 +26,14 @@ export default function Footer() {
             <Link
               to="/"
               onClick={scrollToTop}
-              className="text-white text-xl font-bold tracking-tight"
+              aria-label="ErrandBay Home"
+              className="inline-flex items-center shrink-0"
             >
-              ErrandBay
+              <img
+                src="/favicon2.png"
+                alt="ErrandBay"
+                className="h-7 w-10 min-[193px]:h-8 min-[193px]:w-12 min-[267px]:h-10 min-[267px]:w-16 min-[331px]:h-12 min-[331px]:w-20 min-[427px]:h-16 min-[427px]:w-24 object-contain"
+              />
             </Link>
             <p className="text-sm text-slate-400 mt-3 leading-relaxed">
               Shop everyday essentials, book reliable local parcel delivery, and

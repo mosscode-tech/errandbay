@@ -70,12 +70,17 @@ export default function Navbar({ onOpenCart }) {
       ref={headerRef}
       className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200"
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-2 min-[267px]:px-3 sm:px-6 h-16 flex items-center justify-between gap-1 min-[267px]:gap-2 min-w-0">
         <Link
           to="/"
-          className="font-bold text-lg sm:text-xl tracking-tight text-slate-900 shrink-0"
+          aria-label="ErrandBay Home"
+          className="inline-flex items-center shrink-0 min-w-0"
         >
-          ErrandBay
+          <img
+            src="/favicon.svg"
+            alt="ErrandBay"
+            className="h-6 w-8 min-[193px]:h-7 min-[193px]:w-10 min-[267px]:h-10 min-[267px]:w-16 min-[331px]:h-12 min-[331px]:w-20 min-[427px]:h-16 min-[427px]:w-24 object-contain"
+          />
         </Link>
 
         <nav
@@ -89,15 +94,15 @@ export default function Navbar({ onOpenCart }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 min-[267px]:gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onOpenCart?.()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-800 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 min-[267px]:gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-1.5 min-[267px]:px-2.5 sm:px-3 py-1.5 min-[267px]:py-2 text-xs min-[267px]:text-sm font-medium text-slate-800 transition-colors whitespace-nowrap"
             aria-label={`Open shopping cart with ${totalCount} items`}
           >
-            <FiShoppingCart className="text-base shrink-0" />
-            <span className="tabular-nums">{totalCount}</span>
+            <FiShoppingCart className="text-sm min-[267px]:text-base shrink-0" />
+            <span className="hidden min-[241px]:inline tabular-nums">{totalCount}</span>
             {subtotalKes > 0 && (
               <span className="hidden xl:inline text-xs text-slate-600 tabular-nums">
                 · KES {Number(subtotalKes).toLocaleString()}
@@ -119,19 +124,20 @@ export default function Navbar({ onOpenCart }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1 min-[267px]:gap-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 px-1.5 min-[267px]:px-2.5 sm:px-3 py-1.5 min-[267px]:py-2 text-xs min-[267px]:text-sm font-medium text-slate-800 whitespace-nowrap"
               title={`Signed in as ${user.fullName} (${user.role})`}
             >
-              <FiLogOut className="text-base shrink-0" />
+              <FiLogOut className="text-sm min-[267px]:text-base shrink-0" />
               <span className="hidden sm:inline">{firstName}</span>
             </button>
           ) : (
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-2.5 sm:px-3 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0"
+              aria-label="Login"
+              className="inline-flex items-center gap-1 min-[267px]:gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-1.5 min-[267px]:px-2.5 sm:px-3 py-1.5 min-[267px]:py-2 text-xs min-[267px]:text-sm font-medium text-white whitespace-nowrap shrink-0"
             >
-              <FiLogIn className="text-base shrink-0" />
-              <span>Login</span>
+              <FiLogIn className="text-sm min-[267px]:text-base shrink-0" />
+              <span className="hidden min-[267px]:inline">Login</span>
             </Link>
           )}
 
@@ -142,9 +148,13 @@ export default function Navbar({ onOpenCart }) {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="lg:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 shrink-0"
+            className="lg:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 p-1.5 min-[267px]:p-2 text-slate-700 hover:bg-slate-100 shrink-0"
           >
-            {mobileOpen ? <FiX className="text-lg" /> : <FiMenu className="text-lg" />}
+            {mobileOpen ? (
+              <FiX className="text-base min-[267px]:text-lg" />
+            ) : (
+              <FiMenu className="text-base min-[267px]:text-lg" />
+            )}
           </button>
         </div>
       </div>
