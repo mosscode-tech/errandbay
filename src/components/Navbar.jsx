@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { FiShoppingCart, FiMenu, FiX, FiLogIn, FiLogOut, FiShield } from 'react-icons/fi';
+import { FiShoppingCart, FiMenu, FiX, FiLogIn, FiLogOut, FiShield, FiUser } from 'react-icons/fi';
 import { useCart } from '../context/CartContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -18,30 +18,40 @@ export default function Navbar({ onOpenCart }) {
   const { user, isStaffOrAdmin, logout } = useAuth();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const headerRef = useRef(null);
   const toggleBtnRef = useRef(null);
+  const accountBtnRef = useRef(null);
   const firstName = user?.fullName?.split(' ')[0] || 'Account';
 
-  // Close drawer on route change
+  // Close drawer and account popover on route change
   useEffect(() => {
     setMobileOpen(false);
+    setAccountOpen(false);
   }, [pathname]);
 
-  // Outside click + Escape while drawer is open
+  // Outside click + Escape while drawer or account popover is open
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen && !accountOpen) return;
 
     function handlePointerDown(e) {
       if (headerRef.current && !headerRef.current.contains(e.target)) {
         setMobileOpen(false);
+        setAccountOpen(false);
       }
     }
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
-        setMobileOpen(false);
-        toggleBtnRef.current?.focus();
+        if (accountOpen) {
+          setAccountOpen(false);
+          accountBtnRef.current?.focus();
+        }
+        if (mobileOpen) {
+          setMobileOpen(false);
+          toggleBtnRef.current?.focus();
+        }
       }
     }
 
@@ -51,10 +61,11 @@ export default function Navbar({ onOpenCart }) {
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, accountOpen]);
 
   function handleLogout() {
     setMobileOpen(false);
+    setAccountOpen(false);
     logout?.();
   }
 
@@ -121,15 +132,59 @@ export default function Navbar({ onOpenCart }) {
           )}
 
           {user ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1 min-[267px]:gap-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 px-1.5 min-[267px]:px-2.5 sm:px-3 py-1.5 min-[267px]:py-2 text-xs min-[267px]:text-sm font-medium text-slate-800 whitespace-nowrap"
-              title={`Signed in as ${user.fullName} (${user.role})`}
-            >
-              <FiLogOut className="text-sm min-[267px]:text-base shrink-0" />
-              <span className="hidden sm:inline">{firstName}</span>
-            </button>
+            <div className="relative">
+              <button
+                ref={accountBtnRef}
+                type="button"
+                onClick={() => setAccountOpen((prev) => !prev)}
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+                aria-label={`Account menu for ${user.fullName}`}
+                className="inline-flex items-center gap-1 min-[267px]:gap-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 px-1.5 min-[267px]:px-2.5 sm:px-3 py-1.5 min-[267px]:py-2 text-xs min-[267px]:text-sm font-medium text-slate-800 whitespace-nowrap"
+                title={`Signed in as ${user.fullName} (${user.role})`}
+              >
+                <FiUser className="text-sm min-[267px]:text-base shrink-0" />
+                <span className="hidden sm:inline">{firstName}</span>
+              </button>
+
+              {accountOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white shadow-lg p-3 z-50"
+                >
+                  <div className="border-b border-slate-100 pb-2.5 mb-2">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
+                      {user.fullName}
+                    </p>
+                    <p className="text-xs text-slate-500 capitalize mt-0.5">
+                      {user.role}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Link
+                      to="/profile"
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-950 transition-colors"
+                    >
+                      <FiUser className="text-base shrink-0" />
+                      <span>Profile</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+                    >
+                      <FiLogOut className="text-base shrink-0" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           ) : (
             <Link
               to="/login"
@@ -207,14 +262,24 @@ export default function Navbar({ onOpenCart }) {
                   <span className="text-xs text-slate-600 px-2 truncate">
                     {user.fullName} ({user.role})
                   </span>
-                  <button
-                    type="button"
-                    tabIndex={mobileOpen ? 0 : -1}
-                    onClick={handleLogout}
-                    className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
-                  >
-                    Sign Out
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Link
+                      to="/profile"
+                      tabIndex={mobileOpen ? 0 : -1}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+                    >
+                      Profile
+                    </Link>
+                    <button
+                      type="button"
+                      tabIndex={mobileOpen ? 0 : -1}
+                      onClick={handleLogout}
+                      className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
                 </>
               ) : (
                 <Link

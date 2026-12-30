@@ -1,24 +1,32 @@
-import { useState } from 'react';
-import { BrowserRouter, Route, Routes, Link, useNavigate } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
-import { FiShoppingBag, FiPackage, FiSearch, FiBookOpen } from 'react-icons/fi';
-import { AuthProvider } from './context/AuthContext.jsx';
-import { CartProvider } from './context/CartContext.jsx';
-import Navbar from './components/Navbar.jsx';
-import CartDrawer from './components/CartDrawer.jsx';
-import SEO from './components/SEO.jsx';
-import AboutPage from './pages/AboutPage.jsx';
-import FaqPage from './pages/FaqPage.jsx';
-import BlogPage from './pages/BlogPage.jsx';
-import BlogPostPage from './pages/BlogPostPage.jsx';
-import ShopPage from './pages/ShopPage.jsx';
-import ProductDetailPage from './pages/ProductDetailPage.jsx';
-import ParcelBookingPage from './pages/ParcelBookingPage.jsx';
-import TrackPage from './pages/TrackPage.jsx';
-import CheckoutPage from './pages/CheckoutPage.jsx';
-import AdminStaffPage from './pages/AdminStaffPage.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import Footer from './components/Footer.jsx';
+import { useState } from "react";
+import {
+  BrowserRouter,
+  Route,
+  Routes,
+  Link,
+  useNavigate,
+} from "react-router-dom";
+import { ToastContainer } from "react-toastify";
+import { FiShoppingBag, FiPackage, FiSearch, FiBookOpen } from "react-icons/fi";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import { CartProvider } from "./context/CartContext.jsx";
+import Navbar from "./components/Navbar.jsx";
+import CartDrawer from "./components/CartDrawer.jsx";
+import SEO from "./components/SEO.jsx";
+import AboutPage from "./pages/AboutPage.jsx";
+import FaqPage from "./pages/FaqPage.jsx";
+import BlogPage from "./pages/BlogPage.jsx";
+import BlogPostPage from "./pages/BlogPostPage.jsx";
+import ShopPage from "./pages/ShopPage.jsx";
+import ProductDetailPage from "./pages/ProductDetailPage.jsx";
+import ParcelBookingPage from "./pages/ParcelBookingPage.jsx";
+import TrackPage from "./pages/TrackPage.jsx";
+import CheckoutPage from "./pages/CheckoutPage.jsx";
+import AdminStaffPage from "./pages/AdminStaffPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import Footer from "./components/Footer.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 function HomePlaceholder() {
   return (
@@ -32,7 +40,8 @@ function HomePlaceholder() {
           ErrandBay
         </h1>
         <p className="text-sm sm:text-base text-slate-600 mt-2">
-          Shop essentials, book local parcel delivery, track orders, or read our latest guides.
+          Shop essentials, book local parcel delivery, track orders, or read our
+          latest guides.
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
@@ -91,13 +100,21 @@ function AppShell() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminStaffPage />} />
           <Route path="/staff" element={<AdminStaffPage />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </div>
       <Footer />
       <CartDrawer
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
-        onCheckout={() => navigate('/checkout')}
+        onCheckout={() => navigate("/checkout")}
       />
       <ToastContainer position="bottom-right" autoClose={3000} />
     </div>

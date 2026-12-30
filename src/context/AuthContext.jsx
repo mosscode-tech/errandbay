@@ -148,6 +148,56 @@ export function AuthProvider({ children }) {
     [persistToken]
   );
 
+  const updateProfile = useCallback(
+    async ({ fullName, phone, email }) => {
+      const res = await fetch(`${API_URL}/api/auth/me`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...(fullName !== undefined ? { fullName } : {}),
+          ...(phone !== undefined ? { phone } : {}),
+          ...(email !== undefined ? { email } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const error = new Error(data.error || 'Failed to update profile');
+        error.status = res.status;
+        throw error;
+      }
+      if (data.token) persistToken(data.token);
+      setUser(data.user);
+      return data.user;
+    },
+    [token, persistToken]
+  );
+
+  const changePassword = useCallback(
+    async ({ currentPassword, newPassword }) => {
+      const res = await fetch(`${API_URL}/api/auth/me/password`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const error = new Error(data.error || 'Failed to update password');
+        error.status = res.status;
+        throw error;
+      }
+      if (data.token) persistToken(data.token);
+      if (data.user) setUser(data.user);
+      return data;
+    },
+    [token, persistToken]
+  );
+
   const value = useMemo(() => {
     const role = user?.role || null;
     const isAdmin = role === 'admin';
@@ -170,12 +220,15 @@ export function AuthProvider({ children }) {
       registerClient: register,
       logout,
       refreshMe,
+      updateProfile,
+      changePassword,
     };
-  }, [token, user, loading, login, register, logout, refreshMe]);
+  }, [token, user, loading, login, register, logout, refreshMe, updateProfile, changePassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) {
