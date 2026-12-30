@@ -11,7 +11,11 @@ const faqs = [
   },
   {
     q: 'How do I pay for orders or deliveries?',
-    a: 'Payments are processed securely via M-Pesa STK Push during checkout or parcel booking.',
+    a: 'We are currently working on M-Pesa integration, which is not yet available. After you place your order, our team will contact you with the payment method.',
+  },
+  {
+    q: 'How can I contact support?',
+    a: 'For support or inquiries, reach us on 0140333434.',
   },
 ];
 

@@ -1,42 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowRight, FiClock, FiEye, FiSearch } from "react-icons/fi";
 import { apiRequest } from "../api/client.js";
 import SEO from "../components/SEO.jsx";
 
-const CATEGORIES = [
-  "All",
-  "Logistics",
-  "Seller Guides",
-  "Agent Network",
-  "Pricing & Rates",
-  "Finance & Operations",
-  "Announcements",
-];
-
 const PAGE_SIZE = 9;
-
-const FALLBACK_POSTS = [
-  {
-    slug: "how-to-pack-fragile-parcels",
-    title: "How to Pack Fragile Parcels for Same-Day Delivery",
-    excerpt: "Simple tips to keep glassware, electronics, and gifts safe in transit.",
-    category: "Seller Guides",
-    readingTimeMinutes: 3,
-    viewsCount: 0,
-    publishedAt: "2026-12-17",
-  },
-  {
-    slug: "choosing-the-right-delivery-zone",
-    title: "Understanding ErrandBay Delivery Zones & Pricing",
-    excerpt:
-      "How our route rates, size tiers, and declared-value cover keep courier costs predictable.",
-    category: "Pricing & Rates",
-    readingTimeMinutes: 4,
-    viewsCount: 0,
-    publishedAt: "2026-12-17",
-  },
-];
 
 function formatDate(value) {
   if (!value) return "";
@@ -51,7 +19,7 @@ function formatDate(value) {
 
 export default function BlogPage() {
   const [posts, setPosts] = useState([]);
-  const [usingFallback, setUsingFallback] = useState(false);
+  const [apiCategories, setApiCategories] = useState([]);
   const [category, setCategory] = useState("All");
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
@@ -59,6 +27,13 @@ export default function BlogPage() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  const categories = useMemo(() => {
+    const fromApi = Array.isArray(apiCategories) ? apiCategories : [];
+    const fromPosts = posts.map((p) => p.category).filter(Boolean);
+    const unique = Array.from(new Set([...fromApi, ...fromPosts]));
+    return unique.length > 0 ? ["All", ...unique] : [];
+  }, [apiCategories, posts]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -89,16 +64,10 @@ export default function BlogPage() {
       .then((data) => {
         if (!active) return;
         const incoming = Array.isArray(data?.posts) ? data.posts : [];
-        const hasActiveFilter = category !== "All" || Boolean(query);
-
-        if (incoming.length === 0 && !isAppending && !hasActiveFilter) {
-          setPosts(FALLBACK_POSTS);
-          setUsingFallback(true);
-          setHasMore(false);
-          return;
+        if (Array.isArray(data?.categories)) {
+          setApiCategories(data.categories.filter(Boolean));
         }
 
-        setUsingFallback(false);
         setPosts((prev) => {
           if (!isAppending) return incoming;
           const seen = new Set(prev.map((p) => p.id || p.slug));
@@ -108,10 +77,9 @@ export default function BlogPage() {
         setHasMore(incoming.length === PAGE_SIZE);
       })
       .catch((err) => {
-        if (!active || err?.name === 'AbortError') return;
+        if (!active || err?.name === "AbortError") return;
         if (!isAppending) {
-          setPosts(FALLBACK_POSTS);
-          setUsingFallback(true);
+          setPosts([]);
         }
         setHasMore(false);
       })
@@ -138,6 +106,8 @@ export default function BlogPage() {
     setQuery("");
     setOffset(0);
   }
+
+  const hasActiveFilter = category !== "All" || Boolean(query);
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
@@ -168,26 +138,22 @@ export default function BlogPage() {
         </label>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => handleCategorySelect(cat)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              category === cat
-                ? "bg-slate-900 text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {usingFallback && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
-          Showing starter guides while live blog posts are unavailable.
+      {categories.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => handleCategorySelect(cat)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                category === cat
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
       )}
 
@@ -208,19 +174,25 @@ export default function BlogPage() {
         <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
           <div className="space-y-1">
             <p className="text-sm font-semibold text-slate-800">
-              No articles match your filter.
+              {hasActiveFilter
+                ? "No articles match your filter."
+                : "No articles published yet."}
             </p>
-            <p className="text-xs text-slate-500">
-              Try clearing your search or switching back to All categories.
-            </p>
+            {hasActiveFilter && (
+              <p className="text-xs text-slate-500">
+                Try clearing your search or switching back to All categories.
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            Reset filters
-          </button>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              Reset filters
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -249,12 +221,14 @@ export default function BlogPage() {
 
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span className="font-semibold text-slate-700">
-                          {post.category || "Logistics"}
-                        </span>
-                        <span>{dateText}</span>
-                      </div>
+                      {(post.category || dateText) && (
+                        <div className="flex items-center justify-between text-xs text-slate-500">
+                          <span className="font-semibold text-slate-700">
+                            {post.category || ""}
+                          </span>
+                          <span>{dateText}</span>
+                        </div>
+                      )}
 
                       <h2 className="text-xl font-semibold text-slate-900 leading-snug">
                         <Link to={`/blog/${post.slug}`} className="hover:underline">
@@ -274,11 +248,9 @@ export default function BlogPage() {
                         <span className="inline-flex items-center gap-1">
                           <FiClock /> {post.readingTimeMinutes || 1} min read
                         </span>
-                        {!usingFallback && (
-                          <span className="inline-flex items-center gap-1">
-                            <FiEye /> {post.viewsCount || 0} views
-                          </span>
-                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <FiEye /> {post.viewsCount || 0} views
+                        </span>
                       </div>
 
                       <Link

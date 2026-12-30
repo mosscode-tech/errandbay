@@ -152,7 +152,7 @@ export default function Navbar({ onOpenCart }) {
       {/* Smooth height collapse without focus traps when closed */}
       <div
         id="mobile-nav-drawer"
-        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
         className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
           mobileOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
         }`}

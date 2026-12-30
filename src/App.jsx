@@ -18,6 +18,7 @@ import TrackPage from './pages/TrackPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import AdminStaffPage from './pages/AdminStaffPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import Footer from './components/Footer.jsx';
 
 function HomePlaceholder() {
   return (
@@ -92,6 +93,7 @@ function AppShell() {
           <Route path="/staff" element={<AdminStaffPage />} />
         </Routes>
       </div>
+      <Footer />
       <CartDrawer
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
